@@ -14,6 +14,7 @@ RE_MATERIAL = re.compile(r"^(?:A\d{3}[A-Z]*|AISI\S*|ASTM\S*|SAF\d*|PA\d+|PP|PVC|
 UNIDADES = "mm|cm|m|km|kg|g|mg|t|l|ml|h|min|s|v|w|kw|a|ma|bar|psi|pol|in|ft|hz|khz|rpm|c|f|k|pa|kpa|mpa|nm|un|pc|cx|jg"
 RE_MEDIDA = re.compile(rf"^[\d.,]+\s*(?:{UNIDADES})(?:/(?:{UNIDADES}))?$", re.I)
 RE_ROSCA = re.compile(r"^\d+([./]\d+)?\s*(NPT|NPTF|BSP|BSPT|GAS|UNC|UNF|BSW)$", re.I)
+RE_FAIXA = re.compile(r"^-\d+A\d+", re.I)  # faixa de medição: -13A20PH vai de -13 a 20
 RE_MISTO = re.compile(r"^(?=.*[A-Z])(?=.*\d)[A-Z0-9][A-Z0-9\-./]{3,}$", re.I)
 
 
@@ -33,6 +34,8 @@ def extrair_pn(descricao, descricao_longa=""):
     fabricante = next((f for f in FABRICANTES if re.search(rf"\b{re.escape(f)}\b", texto, re.I)), "")
     alvo = re.split(rf"\b{re.escape(fabricante)}\b", descricao, flags=re.I)[0] if fabricante else descricao
     for trecho in reversed(re.split(r"[\s,;]+", alvo)):
+        if RE_FAIXA.match(trecho):
+            continue
         trecho = trecho.strip("/-.")
         if trecho and _parece_pn(trecho, bool(fabricante)):
             return trecho, fabricante

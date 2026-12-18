@@ -22,6 +22,7 @@ class Padronizacao(unittest.TestCase):
     def test_part_number(self):
         casos = [
             ("PHMETRO -13A20PH 999PH METROHM", "999PH"),          # faixa de medição não é PN
+            ("PHMETRO -13A20PH METROHM", ""),                     # só a faixa, sem PN
             ("COMPRESSOR,9XX-11-2AB-3C,BITZER", "9XX-11-2AB-3C"),
             ("ORIFICIO FLUXO 9988776 ALFA LAVAL", "9988776"),
             ("CASSETTE,TAPE,XX-999,BLK/WHT,BROTHER,9mm", "XX-999"),
