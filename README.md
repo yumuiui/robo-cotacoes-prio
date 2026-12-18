@@ -1,117 +1,81 @@
-![Robô de cotações: a descrição "PHMETRO -13A20PH 999PH METROHM" com produto, medida, part number e fabricante identificados](imagens/capa.png)
+# robo-cotacoes-prio
 
-# Robô de cotações do portal da PRIO
+Lê as cotações do portal de suprimentos da PRIO e joga tudo numa planilha.
 
-Quem fornece para a PRIO abre cotação por cotação no portal e copia item por item. O código da peça vem escondido no meio da descrição.
+Fiz porque copiar cotação na mão é chato e demora. E tem um detalhe que atrapalha: o portal não tem campo para o código da peça. Ele vem perdido no meio da descrição, assim:
 
-Este robô faz essa leitura e entrega uma planilha com tudo separado.
+```
+PHMETRO -13A20PH 999PH METROHM
+```
 
-![Planilha gerada pelo robô, com cotação, item, part number, fabricante, descrição, quantidade e data limite](imagens/planilha.png)
+O código é `999PH`. O `-13A20PH` é a faixa de medição, mas tem a mesma cara de código. O robô separa um do outro. Quando não dá para ter certeza, deixa em branco, porque código errado faz você cotar a peça errada.
 
-<sub>Resultado do exemplo que vem no projeto. Os dados são inventados, e as cores são só para destacar.</sub>
+## Testar
 
-## Teste agora, sem ter conta
+Não precisa de conta. Vem um portal de mentira junto, com dados inventados.
 
-```bash
+```
 pip install -r requirements.txt
 python robo.py
 ```
 
-O projeto traz um portal fictício. O robô lê as cotações dele e salva `saida/demo/cotacoes.xlsx`.
-
-## Como funciona
-
-```mermaid
-flowchart LR
-    A[Portal] --> B[Leitura da página]
-    B -->|regras| C[Padronização]
-    B -->|agente de IA| D[Conferência com o texto original]
-    C --> E[Planilha]
-    D --> E
+```
+3 cotações na lista, 2 lidas agora, 1 novas não abertas
+  9000001 item 10: PN 999PH | METROHM
+  9000001 item 20: PN (vazio) | -
+  9000002 item 10: PN 9XX-11-2AB-3C | BITZER
+  9000002 item 20: PN (vazio) | -
 ```
 
-| Etapa | O que faz | Arquivo |
-|---|---|---|
-| **Leitura** | Acha as cotações na página e separa prazo, item e quantidade | `leitura.py` |
-| **Padronização** | Separa part number e fabricante de medidas, materiais e roscas | `padronizacao.py` ou `agente.py` |
-| **Registro** | Guarda o que já leu, para não abrir a mesma cotação duas vezes | `robo.py` |
-| **Planilha** | Entrega tudo com as mesmas colunas | `robo.py` |
+A planilha sai em `saida/demo/cotacoes.xlsx`.
 
-### Na dúvida, fica vazio
+## Usar no portal de verdade
 
-| Como vem no portal | Part number | Por quê |
-|---|---|---|
-| `COMPRESSOR,9XX-11-2AB-3C,BITZER` | `9XX-11-2AB-3C` | está ao lado do fabricante |
-| `ABRACADEIRA PA66 PT 65MM 240MM` | vazio | PA66 é material, o resto são medidas |
-| `VALVULA ESF 2POL AC A105N` | vazio | A105N é o tipo do aço |
+Precisa ter conta de fornecedor. Veja antes se os termos do portal deixam usar automação.
 
-Um campo vazio custa uma pergunta. Um código errado faz cotar a peça errada.
-
-## Use no portal real
-
-Você precisa de uma conta de fornecedor. Confira antes se os termos do portal permitem automação.
-
-```bash
+```
 playwright install chromium
 python login.py
 python robo.py --prio
 ```
 
-- **Você faz o login**, na janela do navegador. O robô não guarda a sua senha.
-- **O robô só lê.** Não aceita, não recusa e não envia proposta.
-- **Cotação nova só abre com `--abrir-novas`**, porque abrir muda a situação dela no portal.
-- **O arquivo `sessao.json` dá acesso à sua conta.** Não compartilhe.
+O `login.py` abre o navegador e você mesmo entra. O robô não guarda sua senha, só a sessão, no arquivo `sessao.json`. Não mande esse arquivo para ninguém, ele dá acesso à sua conta.
 
-<details>
-<summary><b>Rodar de hora em hora no Windows</b></summary>
+O robô só lê. Não aceita cotação, não recusa e não manda proposta.
 
-<br>
+Abrir uma cotação nova muda a situação dela no portal, e não tem como desfazer. Por isso ele pula as novas. Se quiser que abra, use `--abrir-novas`.
 
-O `rodar.bat` lê o portal real e anota cada rodada em `saida/rodadas.log`. Para agendar:
+Para deixar rodando de hora em hora no Windows:
 
-```bat
+```
 schtasks /create /tn "Robo de cotacoes" /sc hourly /tr "C:\caminho\da\pasta\rodar.bat"
 ```
 
-Quando a sessão do portal vencer, o registro avisa. Rode `python login.py` de novo.
+O que aconteceu em cada rodada fica em `saida/rodadas.log`. Se a sessão vencer, vai estar escrito lá. É só rodar o `login.py` de novo.
 
-</details>
+## Usar IA na leitura
 
-## Leitura com agente de IA
+O normal é ler por regras: de graça, e nada sai do seu computador. O problema é que ele só reconhece os fabricantes da lista em `padronizacao.py`.
 
-Se quiser, o Claude lê as cotações no lugar das regras. Copie o `.env.exemplo` com o nome `.env` e preencha:
+Se preferir que o Claude leia, copie `.env.exemplo` para `.env` e coloque sua chave:
 
-```ini
+```
 LEITURA=agente
 ANTHROPIC_API_KEY=sua-chave
 MODELO=claude-opus-5-5
 ```
 
-| | Regras | Agente |
-|---|---|---|
-| **Custo** | nenhum | cobrado na sua chave |
-| **Texto da cotação** | fica no computador | é enviado para a Anthropic |
-| **Fabricantes** | só os da lista | os que estiverem no texto |
+Aí o texto das cotações vai para a Anthropic e o uso é cobrado na sua conta. Como IA às vezes inventa, o robô confere se o código, o fabricante e a quantidade estão mesmo no texto. O que não estiver, ele apaga e avisa.
 
-O robô confere se part number, fabricante e quantidade aparecem no texto original e apaga o que não aparecer.
+## Se quiser mexer
 
-A chave fica em texto simples no `.env` do seu computador. Não compartilhe o arquivo e defina um limite de gasto na sua conta.
+- `leitura.py` lê as páginas
+- `padronizacao.py` acha o código e o fabricante
+- `agente.py` é a leitura com IA
+- `robo.py` junta tudo e gera a planilha
 
-## Testes
+Os testes rodam com `python -m unittest testes`. Se o portal mudar o layout, é no `leitura.py` que vai quebrar.
 
-```bash
-python -m unittest testes -v
-```
+Projeto pessoal, sem vínculo com a PRIO nem com quem mantém o portal. Fiz com ajuda do Claude Code. Licença MIT.
 
-## Limites
-
-- Se o portal mudar o layout, a leitura precisa de ajuste.
-- No modo regras, a lista de fabricantes é curta. Inclua os seus em `padronizacao.py`.
-
----
-
-Feito por **Gabriel Rondon**, com apoio do Claude Code.
-
-Licença [MIT](LICENSE): pode usar, modificar e distribuir, mantendo o aviso de autoria.
-
-Projeto pessoal e independente, sem vínculo com a PRIO nem com a empresa que mantém o portal.
+Gabriel Rondon
