@@ -1,0 +1,6 @@
+# Sessão de login e dados coletados nunca vão para o GitHub
+sessao*.json
+saida/
+__pycache__/
+.venv/
+.env

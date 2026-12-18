@@ -1,0 +1,7 @@
+anthropic  # só para a leitura por agente
+beautifulsoup4
+openpyxl
+pandas
+python-dotenv
+requests
+playwright  # sÃ³ para o login no portal real
